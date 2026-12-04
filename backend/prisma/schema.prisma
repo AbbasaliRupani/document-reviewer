@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Document {
+  id String @id
+  type String
+  title String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  versions DocumentVersion[]
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  document_id String
+  document Document @relation(fields: [document_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  version Int
+  pdf Bytes
+  parsed_text String?
+  status String @default("queued")
+  generation Int @default(1)
+  run_token String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(6)
+  error String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  values ExtractedValue[]
+  runs ExtractionRun[]
+  @@unique([document_id, version])
+  @@index([status, lease_until], map: "work_status")
+  @@map("document_versions")
+}
+
+model ExtractionRun {
+  id String @id @db.Uuid
+  version_id String @db.Uuid
+  version DocumentVersion @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  generation Int
+  prompt String?
+  raw_response String?
+  outcome String
+  error String?
+  started_at DateTime @default(now()) @db.Timestamptz(6)
+  finished_at DateTime? @db.Timestamptz(6)
+  @@map("extraction_runs")
+}
+
+model ExtractedValue {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version_id String @db.Uuid
+  version DocumentVersion @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  field String
+  field_type String
+  extracted_value String?
+  evidence String?
+  gap_reason String?
+  previous_value_id String? @db.Uuid
+  previous_value ExtractedValue? @relation("PreviousValue", fields: [previous_value_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  next_values ExtractedValue[] @relation("PreviousValue")
+  review Review? @relation("ValueReview")
+  carried_reviews Review[] @relation("CarriedReview")
+  @@unique([version_id, field])
+  @@map("extracted_values")
+}
+
+model Review {
+  value_id String @id @db.Uuid
+  value ExtractedValue @relation("ValueReview", fields: [value_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  status String
+  reviewed_value String
+  note String?
+  carried_from String? @db.Uuid
+  carried_value ExtractedValue? @relation("CarriedReview", fields: [carried_from], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  revision Int @default(1)
+  reviewed_at DateTime @default(now()) @db.Timestamptz(6)
+  @@map("reviews")
+}

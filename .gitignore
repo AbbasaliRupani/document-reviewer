@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.env
+*.tsbuildinfo
+backend/src/generated/
+.env.local
+.env.*.local

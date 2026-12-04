@@ -1,0 +1,24 @@
+{
+  "name": "document-review",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "api": "npm run dev -w backend",
+    "worker": "npm run worker -w backend",
+    "web": "npm run dev -w frontend",
+    "seed": "npm run seed -w backend",
+    "db": "npm run migrate -w backend",
+    "test": "npm run test -w backend",
+    "check": "npm run check -w backend && npm run check -w frontend",
+    "generate": "npm run generate -w backend",
+    "studio": "npm run studio -w backend"
+  },
+  "allowScripts": {
+    "prisma@7.0.0": true,
+    "@prisma/engines@7.0.0": true,
+    "esbuild@0.28.2": true
+  }
+}
